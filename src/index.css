@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-sand: #f2ece4;
+  --color-terracotta: #bf5b30;
+  --color-vibrant-orange: #ff6b00;
+  --color-coffee: #2d1b14;
+  --color-clay-light: #e8dfd5;
+
+  --font-serif: "Playfair Display", serif;
+  --font-sans: "Inter", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-sand text-coffee font-sans antialiased;
+  }
+}
+
+.font-display {
+  font-family: var(--font-serif);
+}
+
+.tracking-immersion {
+  @apply uppercase tracking-widest;
+}
+
+/* Glassmorphism utility */
+.glass {
+  @apply bg-white/10 backdrop-blur-md border border-white/20;
+}
+
+.bg-texture {
+  background-image: url("https://www.transparenttextures.com/patterns/natural-paper.png");
+}
+
+/* Custom scrollbar to match theme */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-sand;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-terracotta rounded-full;
+}
