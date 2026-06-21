@@ -57,6 +57,21 @@ export async function getMetrics(): Promise<Metrics | null> {
   return data as Metrics;
 }
 
+// ---------- Upload de arquivos (Supabase Storage) ----------
+export type MediaFolder = 'covers' | 'content' | 'docs';
+
+export async function uploadToStorage(file: File, folder: MediaFolder): Promise<string> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+  const { error } = await supabase.storage
+    .from('media')
+    .upload(path, file, { cacheControl: '3600', upsert: false });
+  if (error) throw error;
+  const { data } = supabase.storage.from('media').getPublicUrl(path);
+  return data.publicUrl;
+}
+
 // ---------- Posts (público) ----------
 export async function listPublishedPosts(limit?: number): Promise<Post[]> {
   if (!supabase) return [];

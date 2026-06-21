@@ -45,3 +45,73 @@
 ::-webkit-scrollbar-thumb {
   @apply bg-terracotta rounded-full;
 }
+
+/* ======================================================
+   Conteúdo rico dos posts (editor + página publicada)
+   ====================================================== */
+.post-content {
+  color: var(--color-coffee);
+  font-family: var(--font-sans);
+  line-height: 1.75;
+}
+.post-content p {
+  margin: 0 0 1rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-coffee) 85%, transparent);
+}
+.post-content h2 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 1.8rem 0 0.8rem;
+  letter-spacing: -0.02em;
+  color: var(--color-coffee);
+}
+.post-content h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 1.4rem 0 0.6rem;
+  color: var(--color-coffee);
+}
+.post-content a {
+  color: var(--color-vibrant-orange);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+}
+.post-content ul,
+.post-content ol {
+  margin: 0 0 1rem 1.4rem;
+  padding-left: 0.4rem;
+}
+.post-content ul { list-style: disc; }
+.post-content ol { list-style: decimal; }
+.post-content li { margin-bottom: 0.35rem; }
+.post-content blockquote {
+  border-left: 4px solid var(--color-terracotta);
+  padding-left: 1rem;
+  margin: 1.2rem 0;
+  font-style: italic;
+  color: color-mix(in srgb, var(--color-coffee) 70%, transparent);
+}
+.post-content strong { font-weight: 800; }
+.post-content img,
+.post-content .editor-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  margin: 1.2rem 0;
+}
+
+/* Área editável do TipTap */
+.tiptap-editor .ProseMirror {
+  min-height: 240px;
+  outline: none;
+}
+.tiptap-editor .ProseMirror:focus { outline: none; }
+.tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: 'Escreva o conteúdo aqui...';
+  float: left;
+  color: color-mix(in srgb, var(--color-coffee) 35%, transparent);
+  pointer-events: none;
+  height: 0;
+}

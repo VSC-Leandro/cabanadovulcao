@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import { getPostBySlug, type Post } from '@/src/lib/api';
 
 function formatDate(iso: string) {
@@ -82,19 +83,21 @@ export default function PostDetail() {
         </p>
       )}
 
-      <div className="space-y-5">
-        {post.content
-          .split(/\n{2,}/)
-          .filter((p) => p.trim())
-          .map((para, i) => (
-            <p
-              key={i}
-              className="text-base text-coffee/80 leading-relaxed font-medium whitespace-pre-wrap"
-            >
-              {para}
-            </p>
-          ))}
-      </div>
+      <div
+        className="post-content"
+        dangerouslySetInnerHTML={{
+          __html: DOMPurify.sanitize(
+            // Compatibilidade: posts antigos em texto puro viram parágrafos.
+            post.content.includes('<')
+              ? post.content
+              : post.content
+                  .split(/\n{2,}/)
+                  .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+                  .join(''),
+            { ADD_ATTR: ['target', 'rel'] },
+          ),
+        }}
+      />
     </article>
   );
 }

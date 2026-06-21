@@ -1,13 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Upload, X, Loader2 } from 'lucide-react';
 import {
   createPost,
   updatePost,
   getPostById,
+  uploadToStorage,
   type PostInput,
 } from '@/src/lib/api';
 import { useAuth } from '@/src/lib/auth';
+import RichTextEditor from '@/src/components/RichTextEditor';
 
 const EMPTY: PostInput = {
   title: '',
@@ -16,6 +18,12 @@ const EMPTY: PostInput = {
   cover_image_url: '',
   published: false,
 };
+
+// Limites pensados para não quebrar o layout do site.
+const TITLE_MAX = 90;
+const TITLE_RECO = 70;
+const EXCERPT_MAX = 200;
+const EXCERPT_RECO = 160;
 
 export default function PostEditor() {
   const { id } = useParams<{ id: string }>();
@@ -26,7 +34,9 @@ export default function PostEditor() {
   const [form, setForm] = useState<PostInput>(EMPTY);
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [error, setError] = useState('');
+  const coverInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -50,6 +60,22 @@ export default function PostEditor() {
 
   function update<K extends keyof PostInput>(key: K, value: PostInput[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function handleCoverUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingCover(true);
+    setError('');
+    try {
+      const url = await uploadToStorage(file, 'covers');
+      update('cover_image_url', url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao enviar a imagem.');
+    } finally {
+      setUploadingCover(false);
+    }
   }
 
   async function save(publish?: boolean) {
@@ -80,6 +106,8 @@ export default function PostEditor() {
     return <p className="text-coffee/40 font-bold uppercase tracking-widest text-sm">Carregando...</p>;
   }
 
+  const excerptWords = form.excerpt.trim() ? form.excerpt.trim().split(/\s+/).length : 0;
+
   return (
     <div className="max-w-3xl">
       <Link
@@ -94,9 +122,16 @@ export default function PostEditor() {
       </h1>
 
       <div className="bg-white rounded-2xl border border-coffee/5 p-6 md:p-8 shadow-sm space-y-6">
-        <Field label="Título">
+        {/* Título */}
+        <Field
+          label="Título"
+          counter={
+            <Counter value={form.title.length} max={TITLE_MAX} reco={TITLE_RECO} />
+          }
+        >
           <input
             type="text"
+            maxLength={TITLE_MAX}
             value={form.title}
             onChange={(e) => update('title', e.target.value)}
             placeholder="Ex: Novo cardápio de inverno"
@@ -104,9 +139,20 @@ export default function PostEditor() {
           />
         </Field>
 
-        <Field label="Resumo" hint="Aparece na listagem e na home (1–2 frases).">
+        {/* Resumo */}
+        <Field
+          label="Resumo"
+          hint="Aparece na listagem e na home. Mantenha curto para não cortar no card."
+          counter={
+            <span className="flex items-center gap-2">
+              <span className="text-coffee/30">{excerptWords} palavras</span>
+              <Counter value={form.excerpt.length} max={EXCERPT_MAX} reco={EXCERPT_RECO} />
+            </span>
+          }
+        >
           <textarea
             value={form.excerpt}
+            maxLength={EXCERPT_MAX}
             onChange={(e) => update('excerpt', e.target.value)}
             rows={2}
             placeholder="Breve chamada da publicação..."
@@ -114,32 +160,54 @@ export default function PostEditor() {
           />
         </Field>
 
-        <Field label="Imagem de capa (URL)" hint="Cole o link de uma imagem. Opcional.">
-          <input
-            type="url"
-            value={form.cover_image_url}
-            onChange={(e) => update('cover_image_url', e.target.value)}
-            placeholder="https://..."
-            className="w-full px-4 py-3 rounded-xl bg-clay-light/40 border border-coffee/10 text-coffee font-medium focus:outline-none focus:border-vibrant-orange transition-colors"
-          />
-          {form.cover_image_url && (
-            <img
-              src={form.cover_image_url}
-              alt="Pré-visualização"
-              className="mt-3 rounded-xl max-h-40 object-cover w-full"
-              onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
-            />
+        {/* Capa */}
+        <Field label="Imagem de capa" hint="Envie um arquivo do seu computador. Opcional.">
+          {form.cover_image_url ? (
+            <div className="relative">
+              <img
+                src={form.cover_image_url}
+                alt="Capa"
+                className="rounded-xl max-h-52 w-full object-cover"
+                onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
+              />
+              <button
+                type="button"
+                onClick={() => update('cover_image_url', '')}
+                className="absolute top-2 right-2 bg-coffee text-white p-1.5 rounded-lg hover:bg-terracotta transition-colors"
+                title="Remover capa"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => coverInput.current?.click()}
+              disabled={uploadingCover}
+              className="w-full border-2 border-dashed border-coffee/15 rounded-xl py-8 flex flex-col items-center gap-2 text-coffee/50 hover:border-vibrant-orange hover:text-vibrant-orange transition-colors disabled:opacity-50"
+            >
+              {uploadingCover ? (
+                <Loader2 size={22} className="animate-spin" />
+              ) : (
+                <Upload size={22} />
+              )}
+              <span className="text-xs font-bold uppercase tracking-widest">
+                {uploadingCover ? 'Enviando...' : 'Enviar imagem'}
+              </span>
+            </button>
           )}
+          <input
+            ref={coverInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={handleCoverUpload}
+          />
         </Field>
 
-        <Field label="Conteúdo" hint="Separe parágrafos com uma linha em branco.">
-          <textarea
-            value={form.content}
-            onChange={(e) => update('content', e.target.value)}
-            rows={12}
-            placeholder="Escreva o texto da publicação..."
-            className="w-full px-4 py-3 rounded-xl bg-clay-light/40 border border-coffee/10 text-coffee font-medium leading-relaxed focus:outline-none focus:border-vibrant-orange transition-colors resize-y"
-          />
+        {/* Conteúdo */}
+        <Field label="Conteúdo" hint="Formate o texto, adicione imagens, links e documentos.">
+          <RichTextEditor value={form.content} onChange={(html) => update('content', html)} />
         </Field>
 
         {error && (
@@ -151,14 +219,14 @@ export default function PostEditor() {
         <div className="flex flex-wrap gap-3 pt-2">
           <button
             onClick={() => save(true)}
-            disabled={saving}
+            disabled={saving || uploadingCover}
             className="inline-flex items-center gap-2 bg-vibrant-orange text-white px-6 py-3 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg hover:bg-terracotta transition-colors disabled:opacity-40"
           >
             <Save size={15} /> {saving ? 'Salvando...' : 'Publicar'}
           </button>
           <button
             onClick={() => save(false)}
-            disabled={saving}
+            disabled={saving || uploadingCover}
             className="inline-flex items-center gap-2 bg-coffee/10 text-coffee px-6 py-3 rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-coffee/20 transition-colors disabled:opacity-40"
           >
             Salvar como rascunho
@@ -172,19 +240,34 @@ export default function PostEditor() {
 function Field({
   label,
   hint,
+  counter,
   children,
 }: {
   label: string;
   hint?: string;
+  counter?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div>
-      <label className="block text-[10px] font-black uppercase tracking-widest text-coffee/50 mb-2">
-        {label}
-      </label>
+      <div className="flex justify-between items-center mb-2">
+        <label className="block text-[10px] font-black uppercase tracking-widest text-coffee/50">
+          {label}
+        </label>
+        {counter && <span className="text-[10px] font-bold">{counter}</span>}
+      </div>
       {children}
       {hint && <p className="text-[11px] text-coffee/40 mt-1.5 font-medium">{hint}</p>}
     </div>
+  );
+}
+
+function Counter({ value, max, reco }: { value: number; max: number; reco: number }) {
+  const over = value > reco;
+  return (
+    <span className={over ? 'text-terracotta' : 'text-coffee/30'}>
+      {value}/{max}
+      {over && ' · ficou longo'}
+    </span>
   );
 }

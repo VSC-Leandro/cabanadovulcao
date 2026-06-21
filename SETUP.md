@@ -25,6 +25,17 @@ recursos de admin/posts/métricas "acendem" assim que você concluir os passos a
    e-mail** (o do dono do site).
 4. Clique em **Run**. Deve aparecer "Success".
 
+## 2b. Ativar o upload de imagens e documentos (Storage)
+
+Para conseguir **enviar arquivos** (capa dos posts, imagens e documentos dentro
+do conteúdo), rode também o arquivo `supabase/storage.sql`:
+
+1. SQL Editor → **New query**.
+2. Cole o conteúdo de `supabase/storage.sql` e clique em **Run**.
+
+Isso cria um "balde" público chamado `media`, onde os arquivos ficam guardados.
+Só administradores conseguem enviar; qualquer visitante consegue ver.
+
 ## 3. Pegar as chaves de conexão
 
 1. No Supabase, vá em **Project Settings → API** (ou clique no botão **Connect**).
@@ -83,7 +94,9 @@ npm run dev                  # abre em http://localhost:3000
 
 ## Observações
 
-- As imagens dos posts são por **link (URL)**. Dá para evoluir para upload de
-  arquivos usando o Supabase Storage depois, se quiser.
+- As imagens (capa e conteúdo) e os documentos agora são **enviados direto
+  pelo painel** e ficam guardados no Supabase Storage (balde `media`).
+- O editor de publicações é rico: negrito, itálico, sublinhado, títulos, listas,
+  cores, **fontes e tamanhos**, links, imagens e documentos para download.
 - O endereço do painel é `/admin` — não há link visível para ele no site.
 - A contagem de acessos ignora as páginas do `/admin` (conta só visitantes).
